@@ -44,6 +44,9 @@ await rm(releaseDir, { recursive: true, force: true })
 console.log('Baue Projekt...')
 execSync('npm run build', { stdio: 'inherit' })
 
+console.log('Pruefe Bundle auf eingebackene .env-Werte...')
+execSync('node scripts/check-bundle-env.mjs dist', { stdio: 'inherit' })
+
 // Webserver-ZIP mit config.js ohne admintoolVisible
 console.log('Erstelle Webserver-ZIP...')
 await mkdir(releaseDir, { recursive: true })

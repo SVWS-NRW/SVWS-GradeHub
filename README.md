@@ -182,7 +182,9 @@ window.GRADEHUB_CONFIG = {
 
 ### `.env`
 
-Nur zur Build-Zeit und im Dev-Server ausgewertet. Vorlage: `.env.example`.
+Nur im Dev-Server (`npm run dev`) ausgewertet. Vorlage: `.env.example`.
+
+Beim Build (`vite build`) werden `SVWSSERVER_*` und `ADMINTOOL_*` bewusst **nicht** ins Bundle übernommen. Sonst stünden die lokalen Werte im ausgelieferten `app.js` und wären bei allen Nutzern vorbelegt. `release:build`, `package:offline` und `package:server` prüfen das mit `scripts/check-bundle-env.mjs` und brechen sonst ab (siehe [ADR-0010](docs/adr/adr-0010-env-nur-dev.md)).
 
 ```env
 SVWSSERVER_HOST=localhost

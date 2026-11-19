@@ -6,7 +6,13 @@ import { defineConfig } from 'vite'
 
 const { version } = JSON.parse(readFileSync('./package.json', 'utf-8')) as { version: string }
 
-export default defineConfig({
+// SVWSSERVER_*/ADMINTOOL_* aus der .env sind reine Entwickler-Vorbelegungen und
+// duerfen nur im Dev-Server sichtbar sein. Im Build wuerde Vite sie sonst fest ins
+// Bundle schreiben (siehe ADR-0010).
+const DEV_ENV_PREFIXES = ['VITE_', 'SVWSSERVER_', 'ADMINTOOL_']
+const BUILD_ENV_PREFIXES = ['VITE_']
+
+export default defineConfig(({ command }) => ({
   base: './',
   plugins: [
     vue(),
@@ -31,7 +37,7 @@ export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },
-  envPrefix: ['VITE_', 'SVWSSERVER_', 'ADMINTOOL_'],
+  envPrefix: command === 'serve' ? DEV_ENV_PREFIXES : BUILD_ENV_PREFIXES,
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -57,4 +63,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

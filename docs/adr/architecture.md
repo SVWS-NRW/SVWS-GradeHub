@@ -59,7 +59,7 @@ SVWS-GradeHub/
 │       ├── ExportView.vue       # Ergebnisse exportieren / an Server senden
 │       └── AdminView.vue        # Admin: Lehrerliste, Verschlüsselung, E-Mail
 ├── docs/
-│   ├── adr/                     # Architecture Decision Records (ADR-0001–0005) + diese Datei
+│   ├── adr/                     # Architecture Decision Records (ADR-0001–0010) + diese Datei
 │   └── *.md                     # Benutzerhandbuch, Datenschutz, Admin-Docs
 ├── data/
 │   └── enm.teacher.json         # Beispiel-ENM-Datei
@@ -68,7 +68,7 @@ SVWS-GradeHub/
 ├── server.js                    # Optionaler Express-Server (E-Mail, Admin-Proxy)
 ├── vite.config.ts               # Web-Build (ES-Module, SplitCode)
 ├── vite.offline.config.ts       # Offline-Build (IIFE, für file://)
-└── .env / .env.example          # Umgebungsvariablen (SVWSSERVER_*, ADMINTOOL_*)
+└── .env / .env.example          # Nur Dev-Server: Vorbelegungen (SVWSSERVER_*, ADMINTOOL_*), siehe ADR-0010
 ```
 
 ---
