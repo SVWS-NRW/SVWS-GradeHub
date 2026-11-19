@@ -9,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useENMStore } from '@/stores/enmStore'
 import type { LehrerKurzinfo } from '@/stores/enmStore'
 import { encodeBasicAuth, base64NachArrayBuffer, leitenSchluesselAb } from '@/utils/crypto'
+import { serverFehlerText } from '@/utils/serverFehler'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -301,7 +302,7 @@ async function ladeLehrerListeDirekt(baseUrlValue: string, schemaValue: string, 
   }
 
   if (!response.ok) {
-    throw new Error(`Lehrerliste konnte nicht geladen werden (${response.status}).`)
+    throw new Error(serverFehlerText(response.status, schemaValue, 'Das Laden der Lehrerliste'))
   }
 
   const data: unknown = await response.json()
@@ -453,9 +454,22 @@ async function ladeVonDatei(): Promise<void> {
   }
 }
 
-function oeffneAdmin(): void {
-  authStore.setCredentials(baseUrl.value, schema.value, username.value, password.value)
-  router.push('/admin')
+// Prueft die Anmeldung vor dem Wechsel in den Adminbereich. Bei einem Fehler
+// (z. B. unbekanntes Schema -> 403) bleibt der Nutzer im Login und sieht den Hinweis dort.
+async function oeffneAdmin(): Promise<void> {
+  clearMessages()
+  isLoading.value = true
+
+  try {
+    await ladeLehrerListeDirekt(baseUrl.value, schema.value, username.value, password.value)
+    authStore.setCredentials(baseUrl.value, schema.value, username.value, password.value)
+    await router.push('/admin')
+  } catch (error) {
+    authStore.clear()
+    errorMessage.value = error instanceof Error ? error.message : 'Anmeldung am SVWS-Server fehlgeschlagen.'
+  } finally {
+    isLoading.value = false
+  }
 }
 
 // Naechster Schritt: Versionspruefung fuer ENM-v2/v1 bereits beim Verbindungsdialog anzeigen.
@@ -528,6 +542,7 @@ function oeffneAdmin(): void {
           <button
             class="secondary"
             type="button"
+            :disabled="isLoading"
             @click="oeffneAdmin"
           >
             Adminbereich

@@ -369,12 +369,22 @@ onUnmounted(() => {
     >
       Lehrkräfte werden geladen…
     </p>
-    <p
+    <div
       v-if="errorMessage"
-      class="error"
+      class="error-block"
     >
-      {{ errorMessage }}
-    </p>
+      <p class="error">
+        {{ errorMessage }}
+      </p>
+      <button
+        v-if="lehrer.length === 0"
+        class="btn-logout"
+        type="button"
+        @click="logout"
+      >
+        Zurück zum Login
+      </button>
+    </div>
 
     <section
       v-if="lehrer.length > 0"
@@ -1716,6 +1726,13 @@ td.col-check input[type='checkbox'] {
   color: var(--color-text);
   background: color-mix(in srgb, var(--color-primary) 9%, transparent);
   border-color: color-mix(in srgb, var(--color-primary) 28%, var(--color-border));
+}
+
+.error-block {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .error {

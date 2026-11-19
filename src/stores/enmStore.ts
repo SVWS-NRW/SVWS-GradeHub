@@ -4,6 +4,7 @@ import { decompressSync, strFromU8 } from 'fflate'
 
 import { ENM_FUNKTION } from '@/types/enm'
 import type { EnmExport as ENMDaten, EnmFunktion } from '@/types/enm'
+import { serverFehlerText } from '@/utils/serverFehler'
 
 const ENM_DOWNLOAD_TIMEOUT_MS = 30_000
 const GZIP_MAGIC_BYTE_1 = 0x1f
@@ -131,7 +132,7 @@ export const useENMStore = defineStore('enm', () => {
     }
 
     if (!response.ok) {
-      throw new Error(`Lehrerliste konnte nicht geladen werden (${response.status}).`)
+      throw new Error(serverFehlerText(response.status, schema, 'Das Laden der Lehrerliste'))
     }
 
     const data: unknown = await response.json()
@@ -177,7 +178,7 @@ export const useENMStore = defineStore('enm', () => {
           if (response.status === 404) {
             continue
           }
-          throw new Error(`ENM-Download fehlgeschlagen (${response.status}).`)
+          throw new Error(serverFehlerText(response.status, schema, 'Der ENM-Download'))
         }
 
         const payload = new Uint8Array(await response.arrayBuffer())

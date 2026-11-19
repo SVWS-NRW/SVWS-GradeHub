@@ -5,6 +5,7 @@ import type { useAuthStore } from '@/stores/authStore'
 import type { LehrerEintrag, SpaltenKey } from '@/types/admin'
 import { ENM_FUNKTION } from '@/types/enm'
 import type { EnmFunktion } from '@/types/enm'
+import { serverFehlerText } from '@/utils/serverFehler'
 import {
   encodeBasicAuth,
   aesVerschluesselnBytes,
@@ -144,7 +145,7 @@ export function useTeacherAdmin(authStore: AuthStore) {
       } catch {
         throw new Error(`Netzwerkfehler beim Zugriff auf ${endpoint}. Bitte URL, Protokoll und CORS pruefen.`)
       }
-      if (!response.ok) throw new Error(`Lehrerliste konnte nicht geladen werden (${response.status}).`)
+      if (!response.ok) throw new Error(serverFehlerText(response.status, authStore.schema, 'Das Laden der Lehrerliste'))
       const data: unknown = await response.json()
       if (!Array.isArray(data)) throw new Error('Lehrerliste hat ein ungueltiges Format.')
       lehrer.value = data.map(mapLehrer).filter((l): l is LehrerEintrag => l !== null)
@@ -263,7 +264,7 @@ export function useTeacherAdmin(authStore: AuthStore) {
     } catch {
       throw new Error(`Netzwerkfehler beim Zugriff auf ${endpoint}. Bitte URL, Protokoll und CORS pruefen.`)
     }
-    if (!response.ok) throw new Error(`ENM für Lehrkraft ${lehrerId} konnte nicht geladen werden (${response.status}).`)
+    if (!response.ok) throw new Error(serverFehlerText(response.status, authStore.schema, `Das Laden der ENM-Daten von Lehrkraft ${lehrerId}`))
     const text = await response.text()
     try {
       const parsed = JSON.parse(text) as unknown
