@@ -260,20 +260,23 @@ const teilleistungsartenInLerngruppe = computed<EnmTeilleistungsart[]>(() => {
 })
 
 const showFehlstunden = ref(false)
+const showQuartal = ref(true)
 const showTeilleistungen = ref(false)
 const teilleistungInputEls = new Map<string, HTMLInputElement | null>()
 
 const editableFields = computed<EditField[]>(() => {
   if (showTeilleistungen.value) {
+    const quartalFields: EditField[] = showQuartal.value ? ['noteQuartal'] : []
     return [
-      'noteQuartal',
+      ...quartalFields,
       'note',
       ...teilleistungsartenInLerngruppe.value.map((art) => `teilleistung:${art.id}` as EditField),
     ]
   }
   const fields: EditField[] = []
   if (showFehlstunden.value) fields.push('fehlstundenFach', 'fehlstundenUnentschuldigtFach')
-  fields.push('noteQuartal', 'note', 'fachbezogeneBemerkungen')
+  if (showQuartal.value) fields.push('noteQuartal')
+  fields.push('note', 'fachbezogeneBemerkungen')
   return fields
 })
 
@@ -897,6 +900,36 @@ function goSave(): void {
           Fehlstunden
         </button>
         <button
+          class="btn-toggle"
+          :class="{ 'btn-toggle-active': showQuartal }"
+          type="button"
+          :title="showQuartal ? 'Quartalsnote ausblenden' : 'Quartalsnote einblenden'"
+          @click="showQuartal = !showQuartal"
+        >
+          <svg
+            class="toggle-icon"
+            viewBox="0 0 36 20"
+            width="28"
+            height="16"
+            aria-hidden="true"
+          >
+            <rect
+              x="0.75"
+              y="0.75"
+              width="34.5"
+              height="18.5"
+              rx="9.25"
+            />
+            <circle
+              class="toggle-knob"
+              cx="10"
+              cy="10"
+              r="7"
+            />
+          </svg>
+          Quartal
+        </button>
+        <button
           v-if="teilleistungsartenInLerngruppe.length > 0"
           class="btn-toggle"
           :class="{ 'btn-toggle-active': showTeilleistungen }"
@@ -986,7 +1019,10 @@ function goSave(): void {
               v-if="showFehlstunden"
               :style="{ width: `${columnWidths.fsu}px` }"
             >
-            <col :style="{ width: `${columnWidths.quartal}px` }">
+            <col
+              v-if="showQuartal"
+              :style="{ width: `${columnWidths.quartal}px` }"
+            >
             <col :style="{ width: `${columnWidths.note}px` }">
             <col>
           </colgroup>
@@ -994,7 +1030,10 @@ function goSave(): void {
             <col :style="{ width: `${columnWidths.nr}px` }">
             <col :style="{ width: `${columnWidths.name}px` }">
             <col :style="{ width: `${columnWidths.klasse}px` }">
-            <col :style="{ width: `${columnWidths.quartal}px` }">
+            <col
+              v-if="showQuartal"
+              :style="{ width: `${columnWidths.quartal}px` }"
+            >
             <col :style="{ width: `${columnWidths.note}px` }">
             <col
               v-for="art in teilleistungsartenInLerngruppe"
@@ -1057,7 +1096,10 @@ function goSave(): void {
                   />
                 </th>
               </template>
-              <th class="col-quartal is-resizable">
+              <th
+                v-if="showQuartal"
+                class="col-quartal is-resizable"
+              >
                 <span>Quartal</span>
                 <button
                   class="col-resizer"
@@ -1167,7 +1209,10 @@ function goSave(): void {
                   >
                 </td>
               </template>
-              <td class="col-quartal">
+              <td
+                v-if="showQuartal"
+                class="col-quartal"
+              >
                 <input
                   :ref="(el) => setQuartalInputRef(el, idx)"
                   class="note-input"

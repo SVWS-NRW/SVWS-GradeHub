@@ -5,8 +5,6 @@ export type LeistungsFeld =
   | 'fehlstundenUnentschuldigtFach'
   | 'fehlstundenGesamt'
   | 'fehlstundenUnentschuldigt'
-  | 'lernbereichArbeitslehre'
-  | 'lernbereichNaturwissenschaft'
   | 'asv'
   | 'aue'
   | 'zeugnisbemerkung'

@@ -92,8 +92,6 @@ const fieldLabels: Record<StaticFeld, string> = {
   fehlstundenUnentschuldigtFach: 'FSU Fach',
   fehlstundenGesamt: 'FSG',
   fehlstundenUnentschuldigt: 'FSU',
-  lernbereichArbeitslehre: 'AL',
-  lernbereichNaturwissenschaft: 'NW',
   asv: 'ASV',
   aue: 'AUE',
   zeugnisbemerkung: 'ZB',
@@ -309,16 +307,6 @@ function setSchuelerfeld(
     return
   }
 
-  if (change.feld === 'lernbereichArbeitslehre') {
-    schueler.lernabschnitt.lernbereich1note = change.neuerWert as EnmLeistungsdaten['note']
-    return
-  }
-
-  if (change.feld === 'lernbereichNaturwissenschaft') {
-    schueler.lernabschnitt.lernbereich2note = change.neuerWert as EnmLeistungsdaten['note']
-    return
-  }
-
   if (change.feld === 'asv') {
     schueler.bemerkungen.ASV = change.neuerWert
     schueler.bemerkungen.tsASV = ts
@@ -363,8 +351,6 @@ function buildRueckschreibeENM(): EnmExport {
       && (
         change.feld === 'fehlstundenGesamt'
         || change.feld === 'fehlstundenUnentschuldigt'
-        || change.feld === 'lernbereichArbeitslehre'
-        || change.feld === 'lernbereichNaturwissenschaft'
         || change.feld === 'asv'
         || change.feld === 'aue'
         || change.feld === 'zeugnisbemerkung'

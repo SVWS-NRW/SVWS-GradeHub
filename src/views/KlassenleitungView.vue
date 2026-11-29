@@ -6,22 +6,18 @@ import FloskelPickerDialog from '@/components/FloskelPickerDialog.vue'
 import { useChangeStore } from '@/stores/changeStore'
 import { useENMStore } from '@/stores/enmStore'
 import type { EnmSchueler } from '@/types/enm'
+import { getLernbereiche } from '@/utils/lernbereiche'
 
 import type { LeistungsFeld } from '@/types/changes'
 
 type KlassenleitungsFeld =
   | 'fehlstundenGesamt'
   | 'fehlstundenUnentschuldigt'
-  | 'lernbereichArbeitslehre'
-  | 'lernbereichNaturwissenschaft'
   | 'asv'
   | 'aue'
   | 'zeugnisbemerkung'
 
 type TextFeld = 'asv' | 'aue' | 'zeugnisbemerkung'
-
-// Schulformen ohne Lernbereichsnoten (AL/NW) — bei Bedarf ergänzen
-const SCHULFORMEN_OHNE_LERNBEREICHE = new Set(['G'])
 
 const SCHLECHTE_NOTEN = new Set<string>(['4-', '5+', '5', '5-', '6'])
 
@@ -29,31 +25,19 @@ function isSchlechteNote(note: string): boolean {
   return SCHLECHTE_NOTEN.has(note)
 }
 
-const VALID_NOTES = new Set<string>([
-  '1+', '1', '1-',
-  '2+', '2', '2-',
-  '3+', '3', '3-',
-  '4+', '4', '4-',
-  '5+', '5', '5-',
-  '6',
-  'AT', 'E1', 'E2', 'E3', 'NT', 'NB', 'NE', 'LM', 'AM',
-])
-
-const NOTES_AUTO_ADVANCE = new Set<string>([
-  '1+', '1-', '2+', '2-', '3+', '3-', '4+', '4-', '5+', '5-',
-  'AT', 'E1', 'E2', 'E3', 'NT', 'NB', 'NE', 'LM', 'AM',
-  '6',
-])
-
 const route = useRoute()
 const router = useRouter()
 const enmStore = useENMStore()
 const changeStore = useChangeStore()
 const globalChangeCount = computed<number>(() => changeStore.changeCount)
 
-const showLernbereiche = computed(
-  () => !SCHULFORMEN_OHNE_LERNBEREICHE.has(enmStore.enmDaten?.schulform ?? ''),
-)
+const lernbereiche = computed(() => getLernbereiche(enmStore.enmDaten?.schulform ?? ''))
+
+const lernbereichKuerzel = computed<string>(() => {
+  return [lernbereiche.value.lernbereich1, lernbereiche.value.lernbereich2]
+    .flatMap((lernbereich) => lernbereich ? [lernbereich.kuerzel] : [])
+    .join(' und ')
+})
 
 const klasseId = computed<number>(() => {
   const raw = route.params.klasseId
@@ -112,8 +96,6 @@ const invalidIds = reactive(new Set<string>())
 
 const fehlstundenGesamtInputs = ref<(HTMLInputElement | null)[]>([])
 const fehlstundenUnentschuldigtInputs = ref<(HTMLInputElement | null)[]>([])
-const lernbereichArbeitslehreInputs = ref<(HTMLInputElement | null)[]>([])
-const lernbereichNaturwissenschaftInputs = ref<(HTMLInputElement | null)[]>([])
 const asvInputs = ref<(HTMLInputElement | null)[]>([])
 const aueInputs = ref<(HTMLInputElement | null)[]>([])
 const zeugnisbemerkungInputs = ref<(HTMLInputElement | null)[]>([])
@@ -133,14 +115,6 @@ function originalFieldValue(schueler: KlassenSchueler, feld: KlassenleitungsFeld
 
   if (feld === 'fehlstundenUnentschuldigt') {
     return String(schueler.lernabschnitt.fehlstundenGesamtUnentschuldigt ?? 0)
-  }
-
-  if (feld === 'lernbereichArbeitslehre') {
-    return schueler.lernabschnitt.lernbereich1note ?? ''
-  }
-
-  if (feld === 'lernbereichNaturwissenschaft') {
-    return schueler.lernabschnitt.lernbereich2note ?? ''
   }
 
   if (feld === 'asv') {
@@ -183,10 +157,6 @@ function normalizeValue(feld: KlassenleitungsFeld, raw: string): string {
     return raw.replace(/\D/g, '')
   }
 
-  if (feld === 'lernbereichArbeitslehre' || feld === 'lernbereichNaturwissenschaft') {
-    return raw.trim().toUpperCase()
-  }
-
   return raw
 }
 
@@ -195,10 +165,6 @@ function isValidValue(feld: KlassenleitungsFeld, value: string): boolean {
 
   if (feld === 'fehlstundenGesamt' || feld === 'fehlstundenUnentschuldigt') {
     return /^\d+$/.test(value)
-  }
-
-  if (feld === 'lernbereichArbeitslehre' || feld === 'lernbereichNaturwissenschaft') {
-    return VALID_NOTES.has(value)
   }
 
   return true
@@ -211,22 +177,6 @@ function parseNumericValue(value: string): number {
 
   const parsed = Number.parseInt(value, 10)
   return Number.isNaN(parsed) ? 0 : parsed
-}
-
-function isLernbereichFeld(
-  feld: KlassenleitungsFeld,
-): feld is 'lernbereichArbeitslehre' | 'lernbereichNaturwissenschaft' {
-  return feld === 'lernbereichArbeitslehre' || feld === 'lernbereichNaturwissenschaft'
-}
-
-function isValidNotePrefix(value: string): boolean {
-  if (value === '') return true
-  for (const note of VALID_NOTES) {
-    if (note.startsWith(value)) {
-      return true
-    }
-  }
-  return false
 }
 
 function getCurrentValue(schueler: KlassenSchueler, feld: KlassenleitungsFeld): string {
@@ -242,8 +192,6 @@ function getCurrentValue(schueler: KlassenSchueler, feld: KlassenleitungsFeld): 
 function getInputRefs(feld: KlassenleitungsFeld): (HTMLInputElement | null)[] {
   if (feld === 'fehlstundenGesamt') return fehlstundenGesamtInputs.value
   if (feld === 'fehlstundenUnentschuldigt') return fehlstundenUnentschuldigtInputs.value
-  if (feld === 'lernbereichArbeitslehre') return lernbereichArbeitslehreInputs.value
-  if (feld === 'lernbereichNaturwissenschaft') return lernbereichNaturwissenschaftInputs.value
   if (feld === 'asv') return asvInputs.value
   if (feld === 'aue') return aueInputs.value
   return zeugnisbemerkungInputs.value
@@ -338,46 +286,9 @@ function onInput(event: Event, schueler: KlassenSchueler, feld: KlassenleitungsF
   }
 }
 
-function onLernbereichInput(
-  event: Event,
-  schueler: KlassenSchueler,
-  index: number,
-  feld: 'lernbereichArbeitslehre' | 'lernbereichNaturwissenschaft',
-): void {
-  const input = event.target as HTMLInputElement
-  const normalized = normalizeValue(feld, input.value)
-  const current = getCurrentValue(schueler, feld)
-
-  if (!isValidNotePrefix(normalized)) {
-    input.value = current
-    invalidIds.delete(invalidKey(schueler.id, feld))
-    return
-  }
-
-  if (input.value !== normalized) {
-    input.value = normalized
-  }
-
-  invalidIds.delete(invalidKey(schueler.id, feld))
-
-  if (NOTES_AUTO_ADVANCE.has(normalized)) {
-    if (commitField(schueler, feld, normalized)) {
-      nextTick(() => focusFieldAt(index + 1, feld))
-    } else {
-      input.value = getCurrentValue(schueler, feld)
-    }
-  }
-}
-
 function onBlur(event: FocusEvent, schueler: KlassenSchueler, feld: KlassenleitungsFeld): void {
   const input = event.target as HTMLInputElement
   const normalized = normalizeValue(feld, input.value)
-
-  if (isLernbereichFeld(feld) && normalized !== '' && !VALID_NOTES.has(normalized)) {
-    input.value = getCurrentValue(schueler, feld)
-    invalidIds.delete(invalidKey(schueler.id, feld))
-    return
-  }
 
   if (input.value !== normalized) {
     input.value = normalized
@@ -399,12 +310,6 @@ function onFieldKeydown(
     event.preventDefault()
     const normalized = normalizeValue(feld, input.value)
 
-    if (isLernbereichFeld(feld) && normalized !== '' && !VALID_NOTES.has(normalized)) {
-      input.value = getCurrentValue(schueler, feld)
-      invalidIds.delete(invalidKey(schueler.id, feld))
-      return
-    }
-
     if (input.value !== normalized) {
       input.value = normalized
     }
@@ -419,12 +324,6 @@ function onFieldKeydown(
   if (event.key === 'ArrowUp') {
     event.preventDefault()
     const normalized = normalizeValue(feld, input.value)
-
-    if (isLernbereichFeld(feld) && normalized !== '' && !VALID_NOTES.has(normalized)) {
-      input.value = getCurrentValue(schueler, feld)
-      invalidIds.delete(invalidKey(schueler.id, feld))
-      return
-    }
 
     if (input.value !== normalized) {
       input.value = normalized
@@ -529,8 +428,6 @@ const rowChangeCount = computed<number>(() => {
     return (
       hasChange(schueler, 'fehlstundenGesamt')
       || hasChange(schueler, 'fehlstundenUnentschuldigt')
-      || hasChange(schueler, 'lernbereichArbeitslehre')
-      || hasChange(schueler, 'lernbereichNaturwissenschaft')
       || hasChange(schueler, 'asv')
       || hasChange(schueler, 'aue')
       || hasChange(schueler, 'zeugnisbemerkung')
@@ -565,6 +462,9 @@ function goSave(): void {
             v-if="rowChangeCount > 0"
             class="badge-geaendert"
           >{{ rowChangeCount }} geändert</span>
+          <span v-if="klasse && lernbereichKuerzel">
+            Lernbereichsnoten ({{ lernbereichKuerzel }}) werden nur angezeigt. Änderungen bitte direkt in SVWS vornehmen.
+          </span>
         </p>
       </div>
       <button
@@ -602,11 +502,11 @@ function goSave(): void {
           <col style="width: 5rem">
           <col style="width: 5rem">
           <col
-            v-if="showLernbereiche"
+            v-if="lernbereiche.lernbereich1"
             style="width: 5rem"
           >
           <col
-            v-if="showLernbereiche"
+            v-if="lernbereiche.lernbereich2"
             style="width: 5rem"
           >
           <col>
@@ -624,16 +524,16 @@ function goSave(): void {
               FSU
             </th>
             <th
-              v-if="showLernbereiche"
-              title="Lernbereichsnote Arbeitslehre"
+              v-if="lernbereiche.lernbereich1"
+              :title="`Lernbereichsnote ${lernbereiche.lernbereich1.bezeichnung} (nur Anzeige, Änderungen in SVWS)`"
             >
-              AL
+              {{ lernbereiche.lernbereich1.kuerzel }}
             </th>
             <th
-              v-if="showLernbereiche"
-              title="Lernbereichsnote Naturwissenschaft"
+              v-if="lernbereiche.lernbereich2"
+              :title="`Lernbereichsnote ${lernbereiche.lernbereich2.bezeichnung} (nur Anzeige, Änderungen in SVWS)`"
             >
-              NW
+              {{ lernbereiche.lernbereich2.kuerzel }}
             </th>
             <th title="Arbeits- und Sozialverhalten">
               ASV
@@ -654,8 +554,6 @@ function goSave(): void {
               changed:
                 hasChange(schueler, 'fehlstundenGesamt')
                 || hasChange(schueler, 'fehlstundenUnentschuldigt')
-                || hasChange(schueler, 'lernbereichArbeitslehre')
-                || hasChange(schueler, 'lernbereichNaturwissenschaft')
                 || hasChange(schueler, 'asv')
                 || hasChange(schueler, 'aue')
                 || hasChange(schueler, 'zeugnisbemerkung'),
@@ -693,31 +591,21 @@ function goSave(): void {
                 @blur="onBlur($event, schueler, 'fehlstundenUnentschuldigt')"
               >
             </td>
-            <td v-if="showLernbereiche">
-              <input
-                :ref="(el) => setInputRef(el, idx, schueler, 'lernbereichArbeitslehre')"
-                class="input note"
-                :class="{ invalid: invalidIds.has(invalidKey(schueler.id, 'lernbereichArbeitslehre')), edited: hasChange(schueler, 'lernbereichArbeitslehre'), schlecht: isSchlechteNote(getCurrentValue(schueler, 'lernbereichArbeitslehre')) }"
-                type="text"
-                maxlength="2"
-                :value="getCurrentValue(schueler, 'lernbereichArbeitslehre')"
-                @input="onLernbereichInput($event, schueler, idx, 'lernbereichArbeitslehre')"
-                @keydown="onFieldKeydown($event, schueler, idx, 'lernbereichArbeitslehre')"
-                @blur="onBlur($event, schueler, 'lernbereichArbeitslehre')"
-              >
+            <td
+              v-if="lernbereiche.lernbereich1"
+              class="lernbereich-note"
+              :class="{ schlecht: isSchlechteNote(schueler.lernabschnitt.lernbereich1note ?? '') }"
+              title="Nur Anzeige, Änderungen in SVWS"
+            >
+              {{ schueler.lernabschnitt.lernbereich1note || '–' }}
             </td>
-            <td v-if="showLernbereiche">
-              <input
-                :ref="(el) => setInputRef(el, idx, schueler, 'lernbereichNaturwissenschaft')"
-                class="input note"
-                :class="{ invalid: invalidIds.has(invalidKey(schueler.id, 'lernbereichNaturwissenschaft')), edited: hasChange(schueler, 'lernbereichNaturwissenschaft'), schlecht: isSchlechteNote(getCurrentValue(schueler, 'lernbereichNaturwissenschaft')) }"
-                type="text"
-                maxlength="2"
-                :value="getCurrentValue(schueler, 'lernbereichNaturwissenschaft')"
-                @input="onLernbereichInput($event, schueler, idx, 'lernbereichNaturwissenschaft')"
-                @keydown="onFieldKeydown($event, schueler, idx, 'lernbereichNaturwissenschaft')"
-                @blur="onBlur($event, schueler, 'lernbereichNaturwissenschaft')"
-              >
+            <td
+              v-if="lernbereiche.lernbereich2"
+              class="lernbereich-note"
+              :class="{ schlecht: isSchlechteNote(schueler.lernabschnitt.lernbereich2note ?? '') }"
+              title="Nur Anzeige, Änderungen in SVWS"
+            >
+              {{ schueler.lernabschnitt.lernbereich2note || '–' }}
             </td>
             <td>
               <input
@@ -812,6 +700,7 @@ function goSave(): void {
   font-size: 0.9rem;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
@@ -907,9 +796,13 @@ th {
   color: var(--color-text);
 }
 
-.input.number,
-.input.note {
+.input.number {
   text-align: center;
+}
+
+.lernbereich-note {
+  text-align: center;
+  color: var(--color-text-muted);
 }
 
 .input.invalid {
@@ -922,8 +815,7 @@ th {
   background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg));
 }
 
-.input.schlecht,
-.input.edited.schlecht {
+.lernbereich-note.schlecht {
   color: var(--color-error-text);
 }
 
