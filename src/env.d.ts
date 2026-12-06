@@ -16,3 +16,8 @@ interface ImportMetaEnv {
 	readonly SVWSSERVER_USER?: string
 	readonly SVWSSERVER_PASSWORD?: string
 }
+
+interface Window {
+	/** Vorbelegung durch SVWS-Tools (optionale Datei ../start/svws-tools-config.js) */
+	SVWS_TOOLS_CONFIG?: { serverUrl?: string; schema?: string }
+}

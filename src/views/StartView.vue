@@ -51,8 +51,11 @@ function initialValue(storeValue: string, ...fallbacks: string[]): string {
   return fallbacks.find((value) => value !== '') ?? ''
 }
 
-const baseUrl = ref<string>(initialValue(authStore.baseUrl, baueBaseUrlAusEnv()))
-const schema = ref<string>(initialValue(authStore.schema, envString('VITE_SVWS_SCHEMA'), envString('SVWSSERVER_SCHEMA')))
+// Vorbelegung durch den SVWS-Tools-Installer (window.SVWS_TOOLS_CONFIG); nur Server-URL und Schema, nie Zugangsdaten.
+const toolsConfig = window.SVWS_TOOLS_CONFIG
+
+const baseUrl = ref<string>(initialValue(authStore.baseUrl, baueBaseUrlAusEnv(), toolsConfig?.serverUrl?.trim() ?? ''))
+const schema = ref<string>(initialValue(authStore.schema, envString('VITE_SVWS_SCHEMA'), envString('SVWSSERVER_SCHEMA'), toolsConfig?.schema?.trim() ?? ''))
 const username = ref<string>(initialValue(authStore.username, envString('VITE_SVWS_USERNAME'), envString('SVWSSERVER_USER')))
 const password = ref<string>(initialValue(authStore.password, envString('VITE_SVWS_PASSWORD')))
 

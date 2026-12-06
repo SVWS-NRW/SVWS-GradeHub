@@ -63,3 +63,12 @@ Verfahren hätte ein dort eingetragenes Passwort aber genauso ausgeliefert.
 - **Vorbelegung über `config.js` (z. B. `defaultSchema`):** Denkbar, falls Schulen eine
   Vorbelegung ausdrücklich wünschen. Dann bewusst pro Installation, nicht über den
   Build-Rechner. Derzeit nicht nötig.
+
+## Nachtrag 2026-12-06: Vorbelegung durch den SVWS-Tools-Installer
+
+Der Electron-Installer der SVWS-Tools (SVWS-Tools ADR 002) liefert unter `../start/svws-tools-config.js`
+die Datei, die `window.SVWS_TOOLS_CONFIG = { serverUrl, schema }` setzt. Wie in SVWS-Import und
+SVWS-Conference bindet `index.html` sie optional ein, und `StartView.vue` nutzt die Werte als letzten
+Fallback (nach gespeicherter Eingabe und Dev-`.env`). Das ist die oben verworfene Variante "pro
+Installation statt Build-Rechner": Im Bundle stehen keine Werte, es werden nur Server-URL und Schema
+übergeben, keine Zugangsdaten. Außerhalb der SVWS-Tools fehlt die Datei und nichts ändert sich.
