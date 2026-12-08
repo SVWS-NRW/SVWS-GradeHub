@@ -90,5 +90,9 @@
     "vite-plugin-singlefile": "^2.3.2",
     "vitest": "^4.1.8",
     "vue-tsc": "^2.2.0"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true,
+    "eslint@9.39.4": true
   }
 }

@@ -51,6 +51,8 @@ export default defineConfig(({ command }) => ({
     outDir: 'dist',
     modulePreload: false,
     cssCodeSplit: false,
+    // Offline-Build ist bewusst eine einzige Datei; Vites 500-kB-Warnung hilft hier nicht.
+    chunkSizeWarningLimit: 1500,
     rollupOptions: {
       output: {
         format: 'iife',
@@ -62,7 +64,6 @@ export default defineConfig(({ command }) => ({
           }
           return 'assets/[name][extname]'
         },
-        inlineDynamicImports: true,
       },
     },
   },
