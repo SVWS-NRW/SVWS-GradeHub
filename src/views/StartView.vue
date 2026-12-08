@@ -786,7 +786,7 @@ async function oeffneAdmin(): Promise<void> {
     <footer class="app-footer">
       <a
         class="link-button"
-        href="https://doku.svws-nrw.de/svws_module/svws_gradehub/"
+        href="https://doku.svws-nrw.de/svws-module/svws-gradehub/"
         target="_blank"
         rel="noopener noreferrer"
       >Hilfe</a>
